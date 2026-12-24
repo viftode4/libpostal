@@ -790,6 +790,7 @@ char *transliterate(char *trans_name, char *str, size_t len) {
                 if (char_len <= 0) {
                     log_warn("invalid UTF-8 at position %zu in transliterating string: %.*s\n", idx, (int)len, str);
                     if (allocated_trans_name) free(trans_name);
+                    char_array_destroy(new_str);
                     free(str);
                     return NULL;
                 }
@@ -1035,6 +1036,13 @@ char *transliterate(char *trans_name, char *str, size_t len) {
             log_debug("Got STEP_TYPE_TRANSFORM, step=%s\n", step_name);
             char *old_str = str;
             str = transliterate(step_name, str, strlen(str));
+            if (str == NULL) {
+                // The nested transliterate() works on its own copy and frees that copy on failure,
+                // so old_str (this function's own copy) is still ours to free here.
+                free(old_str);
+                if (allocated_trans_name) free(trans_name);
+                return NULL;
+            }
             log_debug("Transform result = %s\n", str);
             log_debug("str = %s\n", str);
             len = strlen(str);

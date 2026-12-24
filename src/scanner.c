@@ -310224,6 +310224,19 @@ void tokenize_add_tokens(token_array *tokens, const char *input, size_t len, boo
         token_start = scanner.start - scanner.src;
         token_length = scanner.cursor - scanner.start;
 
+        // A truncated UTF-8 lead byte (e.g. "\xc6" at the end of the input) makes the
+        // scanner fall back to a zero-length match: the cursor is reset to the token start
+        // and nothing is consumed. Consume the one offending byte so the loop always advances.
+        if (token_length == 0) {
+            scanner.cursor = scanner.start + 1;
+            token_length = 1;
+            token_type = INVALID_CHAR;
+        }
+
+        // Count every scanned byte, including skipped ones, so that the loop guard
+        // (consumed < len) advances even when the scanner returns INVALID_CHAR.
+        consumed += token_length;
+
         if ((token_type == WHITESPACE && !keep_whitespace) || (token_type == INVALID_CHAR)) {
             continue;
         }
@@ -310234,8 +310247,6 @@ void tokenize_add_tokens(token_array *tokens, const char *input, size_t len, boo
         token.type = token_type;
 
         token_array_push(tokens, token);
-
-        consumed += token_length;
     }
 
 }
