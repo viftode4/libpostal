@@ -1037,9 +1037,7 @@ char *transliterate(char *trans_name, char *str, size_t len) {
             char *old_str = str;
             str = transliterate(step_name, str, strlen(str));
             if (str == NULL) {
-                // The nested transliterate() works on its own copy and frees that copy on failure,
-                // so old_str (this function's own copy) is still ours to free here.
-                free(old_str);
+                // The nested transliterate() receives old_str itself and frees it on failure.
                 if (allocated_trans_name) free(trans_name);
                 return NULL;
             }
