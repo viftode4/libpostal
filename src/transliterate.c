@@ -1034,11 +1034,16 @@ char *transliterate(char *trans_name, char *str, size_t len) {
             // Recursive call here shouldn't hurt too much, happens in only a few languages and only 2-3 calls deep
             log_debug("Got STEP_TYPE_TRANSFORM, step=%s\n", step_name);
             char *old_str = str;
-            str = transliterate(step_name, str, strlen(str));
+            str = transliterate(step_name, old_str, strlen(old_str));
+            free(old_str);
+            if (str == NULL) {
+                // Nested transform failed and already freed its own copy; propagate NULL
+                if (allocated_trans_name) free(trans_name);
+                return NULL;
+            }
             log_debug("Transform result = %s\n", str);
             log_debug("str = %s\n", str);
             len = strlen(str);
-            free(old_str);
         }
 
     }
